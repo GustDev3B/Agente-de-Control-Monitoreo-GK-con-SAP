@@ -56,10 +56,18 @@ public class MigrationMonitorAgent : IAgent
             var ahora = TimeOnly.FromDateTime(DateTime.Now);
             if (ahora < _config.HoraInicio || ahora > _config.HoraFin)
             {
+                // Calcular exactamente cuánto falta para HoraInicio
+                TimeSpan espera;
+                if (ahora < _config.HoraInicio)
+                    espera = _config.HoraInicio.ToTimeSpan() - ahora.ToTimeSpan();
+                else
+                    espera = TimeSpan.FromHours(24) - ahora.ToTimeSpan() + _config.HoraInicio.ToTimeSpan();
+
+                var iniciaEn = DateTime.Now.Add(espera);
                 Console.WriteLine($"  Fuera del horario de monitoreo ({_config.HoraInicio} - {_config.HoraFin}).");
-                Console.WriteLine($"  Próxima comprobación en {_config.IntervaloMinutos} min(s)...\n");
-                _logger.LogInformation("Fuera del horario. Esperando {Min} minutos.", _config.IntervaloMinutos);
-                await Task.Delay(TimeSpan.FromMinutes(_config.IntervaloMinutos));
+                Console.WriteLine($"  Iniciará a las {iniciaEn:HH:mm:ss} (en {espera.TotalMinutes:F0} min).\n");
+                _logger.LogInformation("Fuera del horario. Esperando hasta {HoraInicio} ({Min:F0} min).", _config.HoraInicio, espera.TotalMinutes);
+                await Task.Delay(espera);
                 continue;
             }
 
